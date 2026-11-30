@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="refresh" content="10;url=https://super-coach-plum.vercel.app/">
   <title>MONO AAR+ 門市人員任務追蹤表</title>
   <!-- Google Fonts: Inter & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -120,6 +121,92 @@
     .login-brand p {
       font-size: 0.85rem;
       color: #64748b;
+    }
+
+    .brand-logo.notice-logo {
+      background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%);
+      box-shadow: 0 8px 16px rgba(220, 38, 38, 0.28);
+    }
+
+    .deprecation-notice {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 14px;
+      padding: 18px 16px;
+      text-align: center;
+      color: #7f1d1d;
+      line-height: 1.75;
+      font-size: 0.95rem;
+    }
+
+    .deprecation-notice .notice-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #dc2626;
+      margin-bottom: 8px;
+    }
+
+    .redirect-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .redirect-countdown {
+      font-size: 0.88rem;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    .redirect-countdown strong {
+      color: #2563eb;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .redirect-progress-track {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .redirect-progress-bar {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6 0%, #1d4ed8 100%);
+      border-radius: 999px;
+      transition: width 1s linear;
+    }
+
+    .redirect-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      text-decoration: none;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .redirect-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.35);
+    }
+
+    .redirect-url-hint {
+      font-size: 0.78rem;
+      color: #64748b;
+      word-break: break-all;
     }
 
     .login-form {
@@ -764,25 +851,27 @@
 </head>
 <body>
 
-  <!-- Login Modal Overlay -->
+  <!-- Login Modal Overlay (Deprecated Notice & Auto Redirect) -->
   <div id="login-overlay" class="login-overlay">
     <div class="login-card">
       <div class="login-brand">
-        <div class="brand-logo">🔒</div>
-        <h2>MONO AAR+ 系統登入</h2>
-        <p>請輸入授權密碼以檢視門市追蹤報表</p>
+        <div class="brand-logo notice-logo">⚠️</div>
+        <h2>MONO AAR+ 系統移轉通知</h2>
       </div>
-      <form id="login-form" class="login-form" onsubmit="handleLogin(event)">
-        <div class="input-group">
-          <label for="pwd-input">存取密碼</label>
-          <div class="pwd-wrapper">
-            <input type="password" id="pwd-input" placeholder="請輸入密碼..." autocomplete="current-password" required>
-            <button type="button" class="toggle-pwd" onclick="togglePasswordVisibility()" title="顯示/隱藏密碼">👁️</button>
-          </div>
+      <div class="deprecation-notice">
+        <div class="notice-title">此培訓任務進度網頁已停用！</div>
+        <div>請以 SalesCoach app 帳號登入新系統，<br>以確認個人學習歷程及任務進度。</div>
+      </div>
+      <div class="redirect-box">
+        <div class="redirect-countdown">
+          將於 <strong id="redirect-seconds">10</strong> 秒後自動導向新系統...
         </div>
-        <div id="login-error" class="login-error" style="display:none;">⚠️ 密碼錯誤，請重新輸入！</div>
-        <button type="submit" class="login-btn">進入系統</button>
-      </form>
+        <div class="redirect-progress-track">
+          <div id="redirect-progress-bar" class="redirect-progress-bar"></div>
+        </div>
+        <a href="https://super-coach-plum.vercel.app/" class="redirect-btn">立即前往新系統 →</a>
+        <div class="redirect-url-hint">https://super-coach-plum.vercel.app/</div>
+      </div>
     </div>
   </div>
 
@@ -934,24 +1023,44 @@
 
   <script>
     const DEFAULT_PASSWORD = 'Mono2026';
+    const REDIRECT_URL = 'https://super-coach-plum.vercel.app/';
+    const REDIRECT_DELAY_SECONDS = 10;
+
+    // Deprecated page: always show notice overlay and redirect after 10 seconds
+    function startRedirectCountdown() {
+      sessionStorage.removeItem('isMonoLoggedIn');
+      const loginOverlay = document.getElementById('login-overlay');
+      const mainApp = document.getElementById('main-app-content');
+      if (loginOverlay) loginOverlay.style.display = 'flex';
+      if (mainApp) mainApp.style.display = 'none';
+
+      let remaining = REDIRECT_DELAY_SECONDS;
+      const secondsEl = document.getElementById('redirect-seconds');
+      const progressBarEl = document.getElementById('redirect-progress-bar');
+
+      const updateDisplay = () => {
+        if (secondsEl) secondsEl.textContent = remaining;
+        if (progressBarEl) progressBarEl.style.width = `${(remaining / REDIRECT_DELAY_SECONDS) * 100}%`;
+      };
+
+      updateDisplay();
+
+      const timer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          remaining = 0;
+          updateDisplay();
+          clearInterval(timer);
+          window.location.replace(REDIRECT_URL);
+        } else {
+          updateDisplay();
+        }
+      }, 1000);
+    }
 
     // Check Authentication state
     function checkAuth() {
-      const loggedIn = sessionStorage.getItem('isMonoLoggedIn') === 'true';
-      const loginOverlay = document.getElementById('login-overlay');
-      const mainApp = document.getElementById('main-app-content');
-
-      if (loggedIn) {
-        loginOverlay.style.display = 'none';
-        mainApp.style.display = 'flex';
-        updateColsCollapsedState();
-        updatePersonnelCollapsedState();
-        renderTable();
-      } else {
-        loginOverlay.style.display = 'flex';
-        mainApp.style.display = 'none';
-        setTimeout(() => document.getElementById('pwd-input').focus(), 100);
-      }
+      startRedirectCountdown();
     }
 
     // Handle Login Form Submit
